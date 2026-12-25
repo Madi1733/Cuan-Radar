@@ -88,7 +88,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 <nav>
   <button data-nav="dasbor">Dasbor</button><button data-nav="transaksi">Transaksi</button>
   <button data-nav="dompet">Dompet</button><button data-nav="laporan">Laporan</button>
-  <button data-nav="kategori">Kategori</button><button data-nav="atur">Pengaturan</button>
+  <button data-nav="kategori">Kategori</button><button data-nav="wishlist">Wishlist</button><button data-nav="atur">Pengaturan</button>
 </nav>
 <div class="top"><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><span class="sp"><b id="nama"></b><button id="keluar">Keluar</button></span></div>
 <main>
@@ -100,9 +100,9 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
   <p><button data-nav="transaksi">Lihat semua transaksi</button></p></section>
   <div class="side">
     <section><h2 id="judulForm">Tambah transaksi baru</h2><form id="form" class="grid" novalidate>
-    <div class="seg"><button type="button" data-j="in">Pemasukan</button><button type="button" data-j="out">Pengeluaran</button><button type="button" data-j="tf">Transfer</button></div>
+    <div class="seg"><button type="button" data-j="in">Pemasukan</button><button type="button" data-j="out">Pengeluaran</button></div>
     <label>Tanggal<input type="date" id="date"></label>
-    <label hidden>Jenis<select id="type"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option><option value="tf">Transfer</option></select></label>
+    <label hidden>Jenis<select id="type"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option></select></label>
     <label><span id="lAcc">Akun</span><select id="acc"></select></label>
     <label id="wTo">Akun tujuan<select id="to"></select></label>
     <label id="wCat">Kategori<select id="cat"></select></label>
@@ -124,17 +124,21 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
     <label>Dari tanggal<input type="date" id="f1"></label>
     <label>Sampai tanggal<input type="date" id="f2"></label>
     <label>Akun<select id="fAcc"></select></label>
-    <label>Jenis<select id="fType"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option><option value="tf">Transfer</option></select></label>
+    <label>Jenis<select id="fType"><option value="">Semua</option><option value="in">Pemasukan</option><option value="out">Pengeluaran</option></select></label>
     <label>Kategori<select id="fCat"></select></label>
   </div>
   <p><button id="reset">Hapus filter</button> <span id="jml"></span></p><div id="list"></div></section>
 <section data-v="laporan"><h2>Pengeluaran per kategori</h2><label>Bulan<input type="month" id="bulan"></label><div id="grafik"></div></section>
-<section data-v="dompet"><h2>Dompet</h2><p>Atur saldo awal dan pasang gambar logo tiap dompet.</p>
-<div class="kartu" id="dompet"></div><p><button class="p" id="bSaldo">Simpan saldo awal</button></p><input type="file" id="fLogo" accept="image/*" hidden></section>
+<section data-v="dompet"><h2>Dompet</h2><p>Atur saldo awal.</p>
+<div class="kartu" id="dompet"></div><p><button class="p" id="bSaldo">Simpan saldo awal</button></p></section>
 <section data-v="kategori"><h2>Kategori</h2><form id="fKat" class="grid">
 <label>Jenis<select id="kj"><option value="out">Pengeluaran</option><option value="in">Pemasukan</option></select></label>
 <label>Nama kategori baru<input id="kn" maxlength="30"></label><button class="p">Tambah kategori</button></form>
 <div class="kartu" id="katList"></div></section>
+<section data-v="wishlist"><h2>Wishlist</h2><form id="fWish" class="grid">
+<label>Nama barang<input id="wn" maxlength="60"></label>
+<label>Harga (Rp)<input id="wh" class="money" inputmode="numeric" placeholder="0"></label><button class="p">Tambah ke wishlist</button></form>
+<p id="wTotal"></p><div id="wList"></div></section>
 <section data-v="atur"><h2>Pengaturan</h2><p>Pulihkan data dari file cadangan Excel.</p><button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
 </main>
 </div>
@@ -197,7 +201,7 @@ function render(){
   hitung($('total'),tot);
   $('persen').textContent=lalu>0?(i>=o?'+':'')+Math.round((i-o)/lalu*100)+'% bulan ini':'';
   $('persen').className=i>=o?'in':'out';
-  $('akun').innerHTML=AKUN.map((a,n)=>`<div class="box" style="--c:${LATAR[n]}">${ikon(a,n)}${a}<b>${rp(saldo(a))}</b></div>`).join('');
+  $('akun').innerHTML=AKUN.map((a,n)=>`<div class="box" role="button" tabindex="0" style="cursor:pointer;--c:${LATAR[n]}">${ikon(a,n)}${a}<b>${rp(saldo(a))}</b></div>`).join('');
   halaman(now);
   $('mIn').textContent=rp(i);$('mOut').textContent=rp(o);$('sisa').textContent=rp(i-o);
   const p=i+o?i/(i+o)*100:0;
@@ -205,11 +209,11 @@ function render(){
   $('baru').innerHTML=[...data.tx].reverse().sort((x,y)=>y.date.localeCompare(x.date)).slice(0,6).map(t=>`<tr><td>${tgl(t.date)}</td><td>${esc(t.note||t.cat)}</td><td>${t.type==='tf'?t.from+' ke '+t.to:t.from||t.to}</td><td class="${t.type}">${{in:'+',out:'-',tf:''}[t.type]}${rp(t.amt)}</td></tr>`).join('')||'<tr><td colspan="4">Belum ada transaksi. Tambahkan lewat form.</td></tr>';
   const f=$('fCat').value;
   $('fCat').innerHTML=opts([...new Set([...Object.values(KAT).flat(),...data.tx.map(t=>t.cat)])],1);$('fCat').value=f;
-  grafik();riwayat();
+  grafik();riwayat();wishlist();
 }
 const LATAR=['#d9f7e5','#dbe9fe','#cfeafd','#a7f3dc'];
 const IKON=['<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>','<path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/>','<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>','<path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l13-4v4M16 14h1"/>'];
-const ikon=(a,n)=>{const g=(data.logo||{})[a];return `<span class="ico">${g&&g.startsWith('data:image/png')?`<img src="${esc(g)}" alt="">`:`<svg viewBox="0 0 24 24">${IKON[n]}</svg>`}</span>`};
+const ikon=(a,n)=>`<span class="ico"><svg viewBox="0 0 24 24">${IKON[n]}</svg></span>`;
 let gerak,terakhir=0;
 function hitung(el,ke){
   cancelAnimationFrame(gerak);
@@ -222,30 +226,12 @@ function halaman(bln){
   const arus=(a,k)=>data.tx.filter(t=>t[k]===a&&t.date.startsWith(bln)).reduce((s,t)=>s+t.amt,0);
   $('dompet').innerHTML=AKUN.map((a,n)=>`<div class="box" style="--c:${LATAR[n]}">${ikon(a,n)}${a}<b>${rp(saldo(a))}</b>
   <p>Masuk bulan ini ${rp(arus(a,'to'))}<br>Keluar bulan ini ${rp(arus(a,'from'))}</p>
-  <label>Saldo awal (Rp)<input id="sa${n}" class="money" inputmode="numeric" value="${(data.awal[a]||0).toLocaleString('id-ID')}"></label>
-  <p><button data-logo="${a}">Pasang logo</button> ${(data.logo||{})[a]?`<button data-lepas="${a}">Lepas logo</button>`:''}</p></div>`).join('');
+  <label>Saldo awal (Rp)<input id="sa${n}" class="money" inputmode="numeric" value="${(data.awal[a]||0).toLocaleString('id-ID')}"></label></div>`).join('');
   $('katList').innerHTML=['out','in'].map(j=>`<div><h2>${JENIS[j]}</h2>${KAT[j].map(k=>{
     const x=data.tx.filter(t=>t.type===j&&t.cat===k),milik=((data.kat||{})[j]||[]).includes(k);
     return `<div class="row"><div><b>${esc(k)}</b><small>${x.length} transaksi, ${rp(x.reduce((s,t)=>s+t.amt,0))}</small></div>${milik?`<button data-del="${j}|${esc(k)}">Hapus</button>`:''}</div>`}).join('')}</div>`).join('');
 }
-let pilih='';
 $('bSaldo').onclick=()=>{AKUN.forEach((a,i)=>data.awal[a]=num($('sa'+i).value));simpan();info('Saldo awal disimpan.')};
-$('dompet').onclick=e=>{
-  const {logo,lepas}=e.target.dataset;
-  if(logo){pilih=logo;$('fLogo').click()}
-  if(lepas){delete data.logo[lepas];simpan()}
-};
-$('fLogo').onchange=e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  const url=URL.createObjectURL(f),img=new Image();
-  img.onload=()=>{
-    const c=document.createElement('canvas'),s=Math.min(96/img.width,96/img.height);
-    c.width=c.height=96;c.getContext('2d').drawImage(img,(96-img.width*s)/2,(96-img.height*s)/2,img.width*s,img.height*s);
-    URL.revokeObjectURL(url);(data.logo=data.logo||{})[pilih]=c.toDataURL('image/png');simpan();
-  };
-  img.onerror=()=>info('Gambar tidak bisa dibaca. Pakai file PNG atau JPG.');
-  img.src=url;
-};
 $('fKat').onsubmit=e=>{
   e.preventDefault();
   const j=$('kj').value,n=$('kn').value.trim();
@@ -257,6 +243,26 @@ $('katList').onclick=async e=>{
   const j=d.slice(0,d.indexOf('|')),n=d.slice(j.length+1);
   if(!await tanya(`<p>Hapus kategori ${esc(n)}? Transaksi lama tetap tersimpan.</p>`,'Hapus'))return;
   KAT[j]=KAT[j].filter(k=>k!==n);data.kat[j]=data.kat[j].filter(k=>k!==n);aturForm();simpan();
+};
+function wishlist(){
+  const w=data.wish||[],tot=w.filter(x=>!x.beli).reduce((s,x)=>s+x.harga,0),ada=AKUN.reduce((s,a)=>s+saldo(a),0);
+  $('wTotal').innerHTML=`Total yang belum dibeli: <b>${rp(tot)}</b>${tot>ada?`<br>Kurang ${rp(tot-ada)} dari total saldo saat ini.`:''}`;
+  $('wList').innerHTML=w.map(x=>`<div class="row"><div><b>${x.beli?`<s>${esc(x.nama)}</s>`:esc(x.nama)}</b><small>${x.beli?'Sudah dibeli':'Belum dibeli'}</small></div><b>${rp(x.harga)}</b>
+  <span><button data-b="${esc(x.id)}">${x.beli?'Batalkan':'Sudah dibeli'}</button> <button data-x="${esc(x.id)}">Hapus</button></span></div>`).join('')||'<p>Wishlist masih kosong. Tambahkan barang yang ingin dibeli.</p>';
+}
+$('akun').onclick=e=>{if(e.target.closest('.box'))buka('dompet')};
+$('akun').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('akun').onclick(e)}};
+$('fWish').onsubmit=e=>{
+  e.preventDefault();
+  const nama=$('wn').value.trim(),harga=num($('wh').value);
+  if(!nama||!(harga>0))return info('Isi nama barang dan harga lebih dari 0.');
+  (data.wish=data.wish||[]).push({id:uid(),nama,harga,beli:false});$('fWish').reset();simpan();
+};
+$('wList').onclick=async e=>{
+  const {b,x}=e.target.dataset,w=(data.wish||[]).find(i=>i.id===(b||x));if(!w)return;
+  if(b)w.beli=!w.beli;
+  else{if(!await tanya(`<p>Hapus ${esc(w.nama)} dari wishlist?</p>`,'Hapus'))return;data.wish=data.wish.filter(i=>i!==w)}
+  simpan();
 };
 function grafik(){
   const m={};
@@ -270,7 +276,7 @@ function riwayat(){
   $('jml').textContent=a.length+' transaksi';
   $('list').innerHTML=a.map(t=>`<div class="row"><div><b>${esc(t.cat)}</b> ${esc(t.note)}<small>${tgl(t.date)}, ${JENIS[t.type]}, ${t.type==='tf'?t.from+' ke '+t.to:t.from||t.to}</small></div>
   <b class="${t.type==='tf'?'':t.type}">${t.type==='in'?'+':t.type==='out'?'-':''}${rp(t.amt)}</b>
-  <span><button data-e="${esc(t.id)}">Edit</button> <button data-h="${esc(t.id)}">Hapus</button></span></div>`).join('')||'<p>Tidak ada transaksi. Tambahkan lewat form atau ubah filter.</p>';
+  <span>${t.type==='tf'||t.parent?'':`<button data-e="${esc(t.id)}">Edit</button>`} <button data-h="${esc(t.id)}">Hapus</button></span></div>`).join('')||'<p>Tidak ada transaksi. Tambahkan lewat form atau ubah filter.</p>';
 }
 
 function aturForm(){
@@ -344,6 +350,7 @@ $('bExport').onclick=()=>{
   const s4=XLSX.utils.aoa_to_sheet([['ID','Induk','Sidik'],...tx.map(t=>[t.id,t.parent||'',sidik(t)])]);
   const wb=XLSX.utils.book_new();
   [[s1,'Transaksi'],[s2,'Saldo Akun'],[s3,'Ringkasan Bulanan'],[s4,'_ID']].forEach(([s,n])=>XLSX.utils.book_append_sheet(wb,s,n));
+  XLSX.utils.book_append_sheet(wb,lembar([['Nama','Harga','Status','ID'],...(data.wish||[]).map(w=>[w.nama,w.harga,w.beli?'Sudah dibeli':'Belum dibeli',w.id])],[30,15,15,15]),'Wishlist');
   wb.Workbook={Sheets:[{},{},{},{Hidden:1}]};
   XLSX.writeFile(wb,`keuangan-${user}-${hariIni()}.xlsx`);
 };
@@ -376,6 +383,11 @@ $('file').onchange=async e=>{
     const beda=Object.keys(awal).some(a=>awal[a]!==(data.awal[a]||0));
     const kosong=AKUN.every(a=>!data.awal[a]);
     if(beda&&(kosong||await tanya('<p>Saldo awal di file berbeda. Pakai saldo awal dari file?</p>','Pakai dari file')))Object.assign(data.awal,awal);
+    (baca('Wishlist')||[]).forEach(r=>{
+      const nama=String(r.Nama).trim(),harga=Number(r.Harga),id=String(r.ID||uid());
+      data.wish=data.wish||[];
+      if(nama&&harga>0&&!data.wish.some(w=>w.id===id))data.wish.push({id,nama,harga,beli:r.Status==='Sudah dibeli'});
+    });
     data.tx.push(...sisa);simpan();
     info(`${sisa.length} transaksi ditambahkan, ${masuk.length-sisa.length} sudah ada${rusak?`, ${rusak} baris tidak valid dilewati`:''}.`);
   }catch(err){info('File tidak bisa dibaca. Pastikan file .xlsx dari aplikasi ini.')}
