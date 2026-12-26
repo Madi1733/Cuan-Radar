@@ -74,6 +74,18 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 @keyframes tumbuh{from{transform:scaleX(0)}}
 @media(max-width:760px){.total{padding:20px}.total b{font-size:1.8rem}h1{font-size:1.5rem}}
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+
+#login form{background:#ffffff14;border:1px solid #ffffff40;-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);box-shadow:0 20px 50px #0006;color:#fff;padding:26px}
+#login input:not([type=checkbox]){background:#ffffff1f;border-color:#ffffff55;color:#fff}
+#login button:not(.p){background:#ffffff14;border-color:#ffffff55;color:#fff}#login .out{color:#fecaca}
+#login .cek{display:flex;gap:8px;align-items:center}.cek input{width:18px;height:18px}
+.box{color:#0b1f3a}
+[data-tema=malam]{--ink:#e5edf7;--mut:#9fb0c8;--line:#263957;--in:#4ade80;--out:#f87171;color-scheme:dark}
+[data-tema=malam] body{background:#071426}
+[data-tema=malam] :is(section:not(.total),dialog,.top,input:not(#login input),select){background:#10223d;color:var(--ink)}
+[data-tema=malam] :is(main button:not(.p):not(.on):not(.seg button),.top button,dialog button:not(.p),.seg){background:#1b3154;color:var(--ink)}
+[data-tema=malam] tbody tr:hover{background:#17304f}
+@media(max-width:760px){nav{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:repeat(4,1fr);border:0;overflow:visible}#app{padding:0}}
 </style>
 </head>
 <body>
@@ -81,7 +93,9 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
   <h1>Cuan Radar</h1><p>Masuk untuk melihat catatan Anda.</p>
   <label>Nama pengguna<input id="user" autocomplete="username" autocapitalize="none"></label>
   <label>Kata sandi<input id="pass" type="password" autocomplete="current-password"></label>
+  <label class="cek"><input type="checkbox" id="ingat" checked>Ingat saya di perangkat ini</label>
   <button class="p" value="masuk">Masuk</button><button value="daftar">Daftar akun baru</button>
+  <button type="button" id="lupa" hidden>Lupa kata sandi</button>
   <div class="out" id="pesan" role="alert"></div>
 </form></div>
 <div id="app" hidden>
@@ -139,7 +153,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 <label>Nama barang<input id="wn" maxlength="60"></label>
 <label>Harga (Rp)<input id="wh" class="money" inputmode="numeric" placeholder="0"></label><button class="p">Tambah ke wishlist</button></form>
 <p id="wTotal"></p><div id="wList"></div></section>
-<section data-v="atur"><h2>Pengaturan</h2><p>Pulihkan data dari file cadangan Excel.</p><button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
+<section data-v="atur"><h2>Pengaturan</h2><p>Tampilan</p><p><button data-mode="cerah">Mode cerah</button> <button data-mode="malam">Mode malam</button></p><p>Pulihkan data dari file cadangan Excel.</p><button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
 </main>
 </div>
 <dialog id="dlg">
@@ -148,7 +162,12 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
     <p><button value="ok" class="p" id="dOk">Ya</button> <button value="no" id="dNo">Batal</button></p>
   </form>
 </dialog>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+// TEMPEL KONFIGURASI FIREBASE ANDA DI SINI (kosong = data hanya di perangkat ini)
+const FIREBASE={apiKey:'',authDomain:'',projectId:'',appId:''};
 const $=id=>document.getElementById(id);
 const AKUN=['Cash','Bank BRI','DANA','GoPay'], WARNA=['#177a45','#00529c','#118eea','#00a5b5'];
 const JENIS={in:'Pemasukan',out:'Pengeluaran',tf:'Transfer'};
@@ -172,10 +191,46 @@ function masuk(u){
   user=u;
   try{const s=localStorage.getItem(KEY+':'+u);if(s)data=JSON.parse(s)}catch(e){bolehSimpan=false}
   for(const j in data.kat||{})KAT[j].push(...data.kat[j]);
-  try{sessionStorage.setItem('ck_sesi',u)}catch(e){}
+  try{($('ingat').checked?localStorage:sessionStorage).setItem('ck_sesi',u)}catch(e){}
   $('login').hidden=true;$('app').hidden=false;$('nama').textContent=u;
   buka('dasbor');kosongkan();render();
 }
+let db=null,auth=null,awan={},stop=null;
+const DASAR={in:[...KAT.in],out:[...KAT.out]};
+function peta(){
+  const m={awal:JSON.stringify(data.awal),kat:JSON.stringify(data.kat||{})};
+  data.tx.forEach(t=>m['tx_'+encodeURIComponent(t.id)]=JSON.stringify(t));
+  (data.wish||[]).forEach(w=>m['wish_'+encodeURIComponent(w.id)]=JSON.stringify(w));
+  return m;
+}
+const koleksi=()=>db.collection('users').doc(auth.currentUser.uid).collection('data');
+function gagal(){info('Sinkronisasi gagal. Periksa internet dan aturan (Rules) Firestore.')}
+function kirim(){
+  const m=peta(),ubah=Object.keys({...awan,...m}).filter(k=>m[k]!==awan[k]);
+  awan=m;
+  for(let i=0;i<ubah.length;i+=400){
+    const b=db.batch();
+    ubah.slice(i,i+400).forEach(k=>k in m?b.set(koleksi().doc(k),{v:m[k]}):b.delete(koleksi().doc(k)));
+    b.commit().catch(gagal);
+  }
+}
+function dengar(u){
+  let pertama=true;
+  $('pesan').textContent='Memuat data, pastikan internet aktif...';
+  stop=koleksi().onSnapshot({includeMetadataChanges:true},s=>{
+    if(pertama?s.metadata.fromCache:!s.docChanges().length)return;
+    awan={};s.forEach(d=>awan[d.id]=d.data().v);
+    data={awal:{},kat:{},tx:[],wish:[]};
+    for(const k in awan){
+      const v=JSON.parse(awan[k]);
+      if(k==='awal'||k==='kat')data[k]=v;else data[k.startsWith('tx_')?'tx':'wish'].push(v);
+    }
+    data.tx.sort((a,b)=>a.id.localeCompare(b.id));
+    for(const j in DASAR)KAT[j]=[...DASAR[j],...(data.kat[j]||[])];
+    if(pertama){pertama=false;user=u.email.split('@')[0];tampil()}else{aturForm();render()}
+  },gagal);
+}
+function tampil(){$('login').hidden=true;$('app').hidden=false;$('nama').textContent=user;buka('dasbor');kosongkan();render()}
 function buka(v){
   document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);
   document.querySelectorAll('nav [data-nav]').forEach(e=>e.classList.toggle('on',e.dataset.nav===v));
@@ -189,6 +244,7 @@ function tanya(html,ok='Ya',batal=true){
 }
 const info=t=>tanya(`<p>${t}</p>`,'Mengerti',false);
 function simpan(){
+  if(db){kirim();render();return}
   try{if(!bolehSimpan)throw 0;localStorage.setItem(KEY+':'+user,JSON.stringify(data))}
   catch(e){info('Data belum tersimpan di browser ini. Segera Download Excel sebagai cadangan.')}
   render();
@@ -261,7 +317,7 @@ $('fWish').onsubmit=e=>{
 $('wList').onclick=async e=>{
   const {b,x}=e.target.dataset,w=(data.wish||[]).find(i=>i.id===(b||x));if(!w)return;
   if(b)w.beli=!w.beli;
-  else{if(!await tanya(`<p>Hapus ${esc(w.nama)} dari wishlist?</p>`,'Hapus'))return;data.wish=data.wish.filter(i=>i!==w)}
+  else{if(!await tanya(`<p>Hapus ${esc(w.nama)} dari wishlist?</p>`,'Hapus'))return;data.wish=data.wish.filter(i=>i.id!==w.id)}
   simpan();
 };
 function grafik(){
@@ -302,7 +358,7 @@ $('form').onsubmit=async e=>{
   if(fee)baru.push({id:id+'-adm',parent:id,date,type:'out',from:a,to:'',cat:'Biaya Admin',note:('Biaya admin '+t.note).trim(),amt:fee});
   const kurang=AKUN.filter(x=>saldo(x,baru)<0&&saldo(x,baru)<saldo(x));
   if(kurang.length&&!await tanya(`<p><b>Saldo tidak cukup.</b></p><p>${kurang.map(x=>x+' akan menjadi '+rp(saldo(x,baru))).join('<br>')}</p>`,'Tetap simpan'))return;
-  data.tx=baru;kosongkan();simpan();
+  data.tx=[...data.tx.filter(x=>x.id!==id&&x.parent!==id),...baru.filter(x=>x.id===id||x.parent===id)];kosongkan();simpan();
 };
 $('list').onclick=async e=>{
   const {e:ed,h}=e.target.dataset;
@@ -320,7 +376,7 @@ $('list').onclick=async e=>{
     const sisa=data.tx.filter(x=>x.id!==t.id&&x.parent!==t.id);
     const minus=AKUN.filter(a=>saldo(a,sisa)<0&&saldo(a,sisa)<saldo(a));
     if(await tanya(`<p>Hapus ${esc(t.cat)} sebesar ${rp(t.amt)}?${t.type==='tf'?' Biaya adminnya ikut terhapus.':''}${minus.length?'<br><b>Saldo '+minus.join(', ')+' akan minus.</b>':''}</p>`,'Hapus')){
-      data.tx=sisa;kosongkan();simpan();
+      data.tx=data.tx.filter(x=>x.id!==t.id&&x.parent!==t.id);kosongkan();simpan();
     }
   }
 };
@@ -405,9 +461,25 @@ $('bulan').value=hariIni().slice(0,7);
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>buka(b.dataset.nav));
 document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{$('type').value=b.dataset.j;aturForm()});
 $('q').addEventListener('input',()=>buka('transaksi'));
-$('keluar').onclick=()=>{try{sessionStorage.removeItem('ck_sesi')}catch(e){}location.reload()};
+$('keluar').onclick=async()=>{
+  try{sessionStorage.removeItem('ck_sesi');localStorage.removeItem('ck_sesi')}catch(e){}
+  if(auth){if(stop)stop();await auth.signOut()}
+  location.reload();
+};
+const tema=t=>{document.documentElement.dataset.tema=t;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===t));try{localStorage.setItem('ck_tema',t)}catch(e){}};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>tema(b.dataset.mode));
+tema(baca_('ck_tema')||'cerah');
 $('fLogin').onsubmit=async e=>{
   e.preventDefault();
+  if(FIREBASE.apiKey){
+    const em=$('user').value.trim(),pw=$('pass').value,daftar=e.submitter&&e.submitter.value==='daftar';
+    if(!auth)return $('pesan').textContent='Firebase belum termuat. Periksa internet dan konfigurasi.';
+    try{
+      await auth.setPersistence($('ingat').checked?'local':'session');
+      await auth[daftar?'createUserWithEmailAndPassword':'signInWithEmailAndPassword'](em,pw);
+    }catch(err){$('pesan').textContent=daftar?'Gagal mendaftar. Pakai email yang valid, belum terdaftar, dan sandi minimal 6 karakter.':'Gagal masuk. Periksa email, kata sandi, dan internet.'}
+    return;
+  }
   const u=$('user').value.trim().toLowerCase(),pw=$('pass').value,pesan=t=>$('pesan').textContent=t;
   if(!/^[a-z][a-z0-9_.]{2,19}$/.test(u))return pesan('Nama pengguna 3-20 karakter, diawali huruf, tanpa spasi.');
   if(pw.length<6)return pesan('Kata sandi minimal 6 karakter.');
@@ -423,7 +495,17 @@ $('fLogin').onsubmit=async e=>{
     masuk(u);
   }catch(err){pesan('Browser tidak mengizinkan penyimpanan. Buka file di Chrome, Edge, atau Safari biasa.')}
 };
-try{const u=sessionStorage.getItem('ck_sesi');if(u)masuk(u)}catch(e){}
+if(FIREBASE.apiKey){
+  $('user').parentElement.firstChild.textContent='Email';$('user').type='email';$('user').autocomplete='email';$('lupa').hidden=false;
+  try{
+    firebase.initializeApp(FIREBASE);auth=firebase.auth();db=firebase.firestore();
+    auth.onAuthStateChanged(u=>{if(u&&!stop)dengar(u)});
+  }catch(e){$('pesan').textContent='Konfigurasi Firebase bermasalah atau internet terputus.'}
+  $('lupa').onclick=async()=>{
+    try{await auth.sendPasswordResetEmail($('user').value.trim());$('pesan').textContent='Jika email terdaftar, tautan atur ulang sudah dikirim.'}
+    catch(e){$('pesan').textContent='Isi email yang valid terlebih dahulu.'}
+  };
+}else try{const u=localStorage.getItem('ck_sesi')||sessionStorage.getItem('ck_sesi');if(u)masuk(u)}catch(e){}
 </script>
 </body>
 </html>
