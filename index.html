@@ -90,7 +90,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 [data-tema=malam] :is(main button:not(.p):not(.on):not(.seg button),.top button,dialog button:not(.p),.seg){background:#1b3154;color:var(--ink)}
 [data-tema=malam] tbody tr:hover{background:#17304f}
 
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:url("%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%237f93ad' stroke-width='2'%3E%3Ccircle cx='55' cy='55' r='38'/%3E%3Ccircle cx='55' cy='55' r='22'/%3E%3Cpath d='M55 55L86 33'/%3E%3Ccircle cx='165' cy='160' r='22'/%3E%3Ctext x='165' y='166' text-anchor='middle' font-family='sans-serif' font-size='17'%3ERp%3C/text%3E%3Cpath d='M135 75l18-20 14 10 24-30M178 35h13v13'/%3E%3Crect x='30' y='145' width='54' height='34' rx='7'/%3E%3Cpath d='M64 162h20'/%3E%3C/svg%3E")}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.38;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%237f93ad' stroke-width='2'%3E%3Ccircle cx='55' cy='55' r='38'/%3E%3Ccircle cx='55' cy='55' r='22'/%3E%3Cpath d='M55 55L86 33'/%3E%3Ccircle cx='165' cy='160' r='22'/%3E%3Ctext x='165' y='166' text-anchor='middle' font-family='sans-serif' font-size='17'%3ERp%3C/text%3E%3Cpath d='M135 75l18-20 14 10 24-30M178 35h13v13'/%3E%3Crect x='30' y='145' width='54' height='34' rx='7'/%3E%3Cpath d='M64 162h20'/%3E%3C/svg%3E")}
 nav svg,#lain svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button,#lain button{display:flex;align-items:center;gap:10px}
 #bLain,#lain{display:none}
@@ -105,6 +105,8 @@ nav .x{display:none}#bLain{display:flex}
 #lain:not([hidden]){display:grid;gap:4px;position:fixed;right:8px;bottom:72px;z-index:5;background:var(--navy);padding:8px;border-radius:14px;box-shadow:0 10px 30px #0006;animation:naik .25s both}
 #lain button{background:none;border:0;color:#e5edf7;min-width:170px}#lain button.on{background:var(--mint);color:var(--navy)}
 }
+section:not(.total){background:#ffffffd9}
+[data-tema=malam] section:not(.total){background:#10223dd9}
 </style>
 </head>
 <body>
@@ -126,10 +128,9 @@ nav .x{display:none}#bLain{display:flex}
 <button id="bLain" aria-expanded="false">Lainnya</button>
 </nav>
 <div id="lain" hidden><button data-nav="laporan">Laporan</button><button data-nav="kategori">Kategori</button><button data-nav="atur">Pengaturan</button></div>
-<div class="top"><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><span class="sp"><b id="nama"></b><button id="keluar">Keluar</button></span></div>
 <main>
 <header><div><h1>Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div></header>
-<section class="total" data-v="dasbor">Total saldo keseluruhan<div><b id="total"></b><span id="persen"></span></div></section>
+<section class="total" data-v="dasbor"><p style="margin:0 0 14px"><span id="salam"></span><b id="nama" style="display:block;font-size:1.4rem;overflow-wrap:anywhere"></b></p>Total saldo keseluruhan<div><b id="total"></b><span id="persen"></span></div></section>
 <div id="akun" data-v="dasbor"></div>
 <div class="cols" data-v="dasbor">
   <section><h2>Transaksi terbaru</h2><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th>Dompet</th><th>Jumlah</th></tr></thead><tbody id="baru"></tbody></table>
@@ -155,7 +156,7 @@ nav .x{display:none}#bLain{display:flex}
       <div class="sp">Selisih<b id="sisa"></b></div></section>
   </div>
 </div>
-<section data-v="transaksi"><h2>Riwayat transaksi</h2><div class="grid">
+<section data-v="transaksi"><h2>Riwayat transaksi</h2><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><div class="grid">
     
     <label>Dari tanggal<input type="date" id="f1"></label>
     <label>Sampai tanggal<input type="date" id="f2"></label>
@@ -175,7 +176,7 @@ nav .x{display:none}#bLain{display:flex}
 <label>Nama barang<input id="wn" maxlength="60"></label>
 <label>Harga (Rp)<input id="wh" class="money" inputmode="numeric" placeholder="0"></label><button class="p">Tambahkan</button></form>
 <p id="wTotal"></p><div id="wList"></div></section>
-<section data-v="atur"><h2>Pengaturan</h2><p>Tampilan</p><p><button data-mode="cerah">Mode cerah</button> <button data-mode="malam">Mode malam</button></p><p>Simpan cadangan atau pulihkan data lewat file Excel.</p><button class="p" id="bExport">Download Excel</button> <button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
+<section data-v="atur"><h2>Pengaturan</h2><p><button id="keluar">Keluar dari akun</button></p><p>Tampilan</p><p><button data-mode="cerah">Mode cerah</button> <button data-mode="malam">Mode malam</button></p><p>Simpan cadangan atau pulihkan data lewat file Excel.</p><button class="p" id="bExport">Download Excel</button> <button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
 </main>
 </div>
 <dialog id="dlg">
@@ -280,6 +281,8 @@ const saldo=(a,tx=data.tx)=>tx.reduce((s,t)=>s+(t.to===a?t.amt:0)-(t.from===a?t.
 const jumlah=(type,bln)=>data.tx.filter(t=>t.type===type&&t.date.startsWith(bln)).reduce((s,t)=>s+t.amt,0);
 
 function render(){
+  const jam=new Date().getHours();
+  $('salam').textContent=`Selamat ${jam>=4&&jam<11?'pagi':jam>=11&&jam<18?'siang':'malam'} boskuuu`;
   const tot=AKUN.reduce((s,a)=>s+saldo(a),0), now=hariIni().slice(0,7), i=jumlah('in',now), o=jumlah('out',now), lalu=tot-i+o;
   hitung($('total'),tot);
   $('persen').textContent=lalu>0?(i>=o?'+':'')+Math.round((i-o)/lalu*100)+'% bulan ini':'';
@@ -487,7 +490,6 @@ $('reset').onclick=()=>{['q','f1','f2','fAcc','fType','fCat'].forEach(i=>$(i).va
 $('bulan').value=hariIni().slice(0,7);
 document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>buka(b.dataset.nav));
 document.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{$('type').value=b.dataset.j;aturForm()});
-$('q').addEventListener('input',()=>buka('transaksi'));
 $('keluar').onclick=async()=>{
   try{sessionStorage.removeItem('ck_sesi');localStorage.removeItem('ck_sesi')}catch(e){}
   if(auth){if(stop)stop();await auth.signOut()}
