@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cuan Radar</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0b1f3a">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
 :root{--ink:#111827;--mut:#6b7280;--line:#e5e7eb;--pri:#16a368;--in:#15874f;--out:#dc3b3b}
@@ -90,7 +94,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 </head>
 <body>
 <div id="login"><div class="radar" aria-hidden="true"></div><form id="fLogin">
-  <h1>Cuan Radar</h1><p>Masuk untuk melihat catatan Anda.</p>
+  <img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px;margin:auto"><h1 style="text-align:center">Cuan Radar</h1><p>Masuk untuk melihat catatan Anda.</p>
   <label>Nama pengguna<input id="user" autocomplete="username" autocapitalize="none"></label>
   <label>Kata sandi<input id="pass" type="password" autocomplete="current-password"></label>
   <label class="cek"><input type="checkbox" id="ingat" checked>Ingat saya di perangkat ini</label>
@@ -106,7 +110,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 </nav>
 <div class="top"><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><span class="sp"><b id="nama"></b><button id="keluar">Keluar</button></span></div>
 <main>
-<header><div><h1>Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div><button class="p" id="bExport">Download Excel</button></header>
+<header><div><h1><img src="icon-192.png" alt="" width="36" height="36" style="border-radius:9px;vertical-align:-7px;margin-right:8px">Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div><button class="p" id="bExport">Download Excel</button></header>
 <section class="total" data-v="dasbor">Total saldo keseluruhan<div><b id="total"></b><span id="persen"></span></div></section>
 <div id="akun" data-v="dasbor"></div>
 <div class="cols" data-v="dasbor">
