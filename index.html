@@ -90,7 +90,7 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 [data-tema=malam] :is(main button:not(.p):not(.on):not(.seg button),.top button,dialog button:not(.p),.seg){background:#1b3154;color:var(--ink)}
 [data-tema=malam] tbody tr:hover{background:#17304f}
 
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background:url("%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%237f93ad' stroke-width='2'%3E%3Ccircle cx='55' cy='55' r='38'/%3E%3Ccircle cx='55' cy='55' r='22'/%3E%3Cpath d='M55 55L86 33'/%3E%3Ccircle cx='165' cy='160' r='22'/%3E%3Ctext x='165' y='166' text-anchor='middle' font-family='sans-serif' font-size='17'%3ERp%3C/text%3E%3Cpath d='M135 75l18-20 14 10 24-30M178 35h13v13'/%3E%3Crect x='30' y='145' width='54' height='34' rx='7'/%3E%3Cpath d='M64 162h20'/%3E%3C/svg%3E")}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;background:url("%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%237f93ad' stroke-width='2'%3E%3Ccircle cx='55' cy='55' r='38'/%3E%3Ccircle cx='55' cy='55' r='22'/%3E%3Cpath d='M55 55L86 33'/%3E%3Ccircle cx='165' cy='160' r='22'/%3E%3Ctext x='165' y='166' text-anchor='middle' font-family='sans-serif' font-size='17'%3ERp%3C/text%3E%3Cpath d='M135 75l18-20 14 10 24-30M178 35h13v13'/%3E%3Crect x='30' y='145' width='54' height='34' rx='7'/%3E%3Cpath d='M64 162h20'/%3E%3C/svg%3E")}
 nav svg,#lain svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav button,#lain button{display:flex;align-items:center;gap:10px}
 #bLain,#lain{display:none}
@@ -128,7 +128,7 @@ nav .x{display:none}#bLain{display:flex}
 <div id="lain" hidden><button data-nav="laporan">Laporan</button><button data-nav="kategori">Kategori</button><button data-nav="atur">Pengaturan</button></div>
 <div class="top"><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><span class="sp"><b id="nama"></b><button id="keluar">Keluar</button></span></div>
 <main>
-<header><div><h1>Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div><button class="p" id="bExport">Download Excel</button></header>
+<header><div><h1>Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div></header>
 <section class="total" data-v="dasbor">Total saldo keseluruhan<div><b id="total"></b><span id="persen"></span></div></section>
 <div id="akun" data-v="dasbor"></div>
 <div class="cols" data-v="dasbor">
@@ -173,9 +173,9 @@ nav .x{display:none}#bLain{display:flex}
 <div class="kartu" id="katList"></div></section>
 <section data-v="wishlist"><h2>Wishlist</h2><form id="fWish" class="grid">
 <label>Nama barang<input id="wn" maxlength="60"></label>
-<label>Harga (Rp)<input id="wh" class="money" inputmode="numeric" placeholder="0"></label><button class="p">Tambah ke wishlist</button></form>
+<label>Harga (Rp)<input id="wh" class="money" inputmode="numeric" placeholder="0"></label><button class="p">Tambahkan</button></form>
 <p id="wTotal"></p><div id="wList"></div></section>
-<section data-v="atur"><h2>Pengaturan</h2><p>Tampilan</p><p><button data-mode="cerah">Mode cerah</button> <button data-mode="malam">Mode malam</button></p><p>Pulihkan data dari file cadangan Excel.</p><button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
+<section data-v="atur"><h2>Pengaturan</h2><p>Tampilan</p><p><button data-mode="cerah">Mode cerah</button> <button data-mode="malam">Mode malam</button></p><p>Simpan cadangan atau pulihkan data lewat file Excel.</p><button class="p" id="bExport">Download Excel</button> <button id="bImport">Import Excel</button><input type="file" id="file" accept=".xlsx" hidden></section>
 </main>
 </div>
 <dialog id="dlg">
@@ -214,7 +214,8 @@ function masuk(u){
   try{const s=localStorage.getItem(KEY+':'+u);if(s)data=JSON.parse(s)}catch(e){bolehSimpan=false}
   for(const j in data.kat||{})KAT[j].push(...data.kat[j]);
   try{($('ingat').checked?localStorage:sessionStorage).setItem('ck_sesi',u)}catch(e){}
-  $('login').hidden=true;$('app').hidden=false;$('nama').textContent=u;
+  $('login').hidden=true;$('app').hidden=false;let nama=u;try{nama=JSON.parse(baca_('ck_users'))[u].nama||u}catch(e){}
+  $('nama').textContent=nama;
   buka('dasbor');kosongkan();render();
 }
 let db=null,auth=null,awan={},stop=null;
@@ -249,7 +250,7 @@ function dengar(u){
     }
     data.tx.sort((a,b)=>a.id.localeCompare(b.id));
     for(const j in DASAR)KAT[j]=[...DASAR[j],...(data.kat[j]||[])];
-    if(pertama){pertama=false;user=u.email.split('@')[0];tampil()}else{aturForm();render()}
+    if(pertama){pertama=false;user=u.email.split('@')[0];user=user.charAt(0).toUpperCase()+user.slice(1);tampil()}else{aturForm();render()}
   },gagal);
 }
 function tampil(){siap();$('login').hidden=true;$('app').hidden=false;$('nama').textContent=user;buka('dasbor');kosongkan();render()}
@@ -506,7 +507,7 @@ $('fLogin').onsubmit=async e=>{
     }catch(err){$('pesan').textContent=daftar?'Gagal mendaftar. Pakai email yang valid, belum terdaftar, dan sandi minimal 6 karakter.':'Gagal masuk. Periksa email, kata sandi, dan internet.'}
     return;
   }
-  const u=$('user').value.trim().toLowerCase(),pw=$('pass').value,pesan=t=>$('pesan').textContent=t;
+  const asli=$('user').value.trim(),u=asli.toLowerCase(),pw=$('pass').value,pesan=t=>$('pesan').textContent=t;
   if(!/^[a-z][a-z0-9_.]{2,19}$/.test(u))return pesan('Nama pengguna 3-20 karakter, diawali huruf, tanpa spasi.');
   if(pw.length<6)return pesan('Kata sandi minimal 6 karakter.');
   try{
@@ -518,6 +519,7 @@ $('fLogin').onsubmit=async e=>{
       const garam=uid();list[u]={garam,hash:await acak(garam+pw)};
       localStorage.setItem('ck_users',JSON.stringify(list));
     }else if(!ada||list[u].hash!==await acak(list[u].garam+pw))return pesan('Nama pengguna atau kata sandi salah. Akun baru harus daftar dulu di perangkat ini.');
+    if(!list[u].nama||/[A-Z]/.test(asli)){list[u].nama=asli;localStorage.setItem('ck_users',JSON.stringify(list))}
     masuk(u);
   }catch(err){pesan('Browser tidak mengizinkan penyimpanan. Buka file di Chrome, Edge, atau Safari biasa.')}
 };
