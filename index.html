@@ -89,10 +89,26 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 [data-tema=malam] :is(section:not(.total),dialog,.top,input:not(#login input),select){background:#10223d;color:var(--ink)}
 [data-tema=malam] :is(main button:not(.p):not(.on):not(.seg button),.top button,dialog button:not(.p),.seg){background:#1b3154;color:var(--ink)}
 [data-tema=malam] tbody tr:hover{background:#17304f}
-@media(max-width:760px){nav{position:sticky;inset:auto;top:0;display:grid;grid-template-columns:repeat(4,1fr);border:0;overflow:visible}#app{padding:0}}
+
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;background:url("%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%237f93ad' stroke-width='2'%3E%3Ccircle cx='55' cy='55' r='38'/%3E%3Ccircle cx='55' cy='55' r='22'/%3E%3Cpath d='M55 55L86 33'/%3E%3Ccircle cx='165' cy='160' r='22'/%3E%3Ctext x='165' y='166' text-anchor='middle' font-family='sans-serif' font-size='17'%3ERp%3C/text%3E%3Cpath d='M135 75l18-20 14 10 24-30M178 35h13v13'/%3E%3Crect x='30' y='145' width='54' height='34' rx='7'/%3E%3Cpath d='M64 162h20'/%3E%3C/svg%3E")}
+nav svg,#lain svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button,#lain button{display:flex;align-items:center;gap:10px}
+#bLain,#lain{display:none}
+#muat{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:14px;background:#f4f5f6;color:#4b5563;font-weight:600;transition:opacity .4s}
+#muat.pergi{opacity:0;pointer-events:none}
+#muat i{width:110px;height:110px;border-radius:50%;border:2px solid #9ca3af;background:conic-gradient(#6b728088,#0000 30%),repeating-radial-gradient(circle,#0000 0 17px,#9ca3af88 18px 19px);animation:putar 1.4s linear infinite}
+[data-tema=malam] #muat{background:#111418;color:#cbd5e1}
+@media(max-width:760px){
+nav{display:flex;gap:2px;overflow:visible;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;min-width:0;flex-direction:column;gap:2px;font-size:11px;padding:6px 2px}
+nav .x{display:none}#bLain{display:flex}
+#lain:not([hidden]){display:grid;gap:4px;position:fixed;right:8px;bottom:72px;z-index:5;background:var(--navy);padding:8px;border-radius:14px;box-shadow:0 10px 30px #0006;animation:naik .25s both}
+#lain button{background:none;border:0;color:#e5edf7;min-width:170px}#lain button.on{background:var(--mint);color:var(--navy)}
+}
 </style>
 </head>
 <body>
+<div id="muat" role="status"><i aria-hidden="true"></i>Memuat Cuan Radar...</div>
 <div id="login"><div class="radar" aria-hidden="true"></div><form id="fLogin">
   <img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px;margin:auto"><h1 style="text-align:center">Cuan Radar</h1><p>Masuk untuk melihat catatan Anda.</p>
   <label>Nama pengguna<input id="user" autocomplete="username" autocapitalize="none"></label>
@@ -105,12 +121,14 @@ tbody tr,.row{animation:naik .4s both}tbody tr:hover{background:#ecfdf5}
 <div id="app" hidden>
 <nav>
   <button data-nav="dasbor">Dasbor</button><button data-nav="transaksi">Transaksi</button>
-  <button data-nav="dompet">Dompet</button><button data-nav="laporan">Laporan</button>
-  <button data-nav="kategori">Kategori</button><button data-nav="wishlist">Wishlist</button><button data-nav="atur">Pengaturan</button>
+  <button data-nav="dompet">Dompet</button><button class="x" data-nav="laporan">Laporan</button>
+  <button class="x" data-nav="kategori">Kategori</button><button data-nav="wishlist">Wishlist</button><button class="x" data-nav="atur">Pengaturan</button>
+<button id="bLain" aria-expanded="false">Lainnya</button>
 </nav>
+<div id="lain" hidden><button data-nav="laporan">Laporan</button><button data-nav="kategori">Kategori</button><button data-nav="atur">Pengaturan</button></div>
 <div class="top"><input type="search" id="q" placeholder="Cari transaksi" aria-label="Cari transaksi"><span class="sp"><b id="nama"></b><button id="keluar">Keluar</button></span></div>
 <main>
-<header><div><h1><img src="icon-192.png" alt="" width="36" height="36" style="border-radius:9px;vertical-align:-7px;margin-right:8px">Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div><button class="p" id="bExport">Download Excel</button></header>
+<header><div><h1>Cuan Radar</h1>Pantau dan kelola keuangan harian Anda</div><button class="p" id="bExport">Download Excel</button></header>
 <section class="total" data-v="dasbor">Total saldo keseluruhan<div><b id="total"></b><span id="persen"></span></div></section>
 <div id="akun" data-v="dasbor"></div>
 <div class="cols" data-v="dasbor">
@@ -234,10 +252,14 @@ function dengar(u){
     if(pertama){pertama=false;user=u.email.split('@')[0];tampil()}else{aturForm();render()}
   },gagal);
 }
-function tampil(){$('login').hidden=true;$('app').hidden=false;$('nama').textContent=user;buka('dasbor');kosongkan();render()}
+function tampil(){siap();$('login').hidden=true;$('app').hidden=false;$('nama').textContent=user;buka('dasbor');kosongkan();render()}
+const mulaiMuat=Date.now();
+function siap(){setTimeout(()=>{const m=$('muat');m.classList.add('pergi');setTimeout(()=>m.hidden=true,450)},Math.max(0,900-(Date.now()-mulaiMuat)))}
+function bukaLain(b){$('lain').hidden=!b;$('bLain').setAttribute('aria-expanded',b)}
 function buka(v){
   document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);
-  document.querySelectorAll('nav [data-nav]').forEach(e=>e.classList.toggle('on',e.dataset.nav===v));
+  document.querySelectorAll('nav [data-nav],#lain [data-nav]').forEach(e=>e.classList.toggle('on',e.dataset.nav===v));
+  bukaLain(false);$('bLain').classList.toggle('on',['laporan','kategori','atur'].includes(v));
   scrollTo(0,0);
 }
 function tanya(html,ok='Ya',batal=true){
@@ -503,13 +525,19 @@ if(FIREBASE.apiKey){
   $('user').parentElement.firstChild.textContent='Email';$('user').type='email';$('user').autocomplete='email';$('lupa').hidden=false;
   try{
     firebase.initializeApp(FIREBASE);auth=firebase.auth();db=firebase.firestore();
-    auth.onAuthStateChanged(u=>{if(u&&!stop)dengar(u)});
-  }catch(e){$('pesan').textContent='Konfigurasi Firebase bermasalah atau internet terputus.'}
+    auth.onAuthStateChanged(u=>{if(u&&!stop)dengar(u);else if(!u)siap()});
+    setTimeout(siap,6000);
+  }catch(e){siap();$('pesan').textContent='Konfigurasi Firebase bermasalah atau internet terputus.'}
   $('lupa').onclick=async()=>{
     try{await auth.sendPasswordResetEmail($('user').value.trim());$('pesan').textContent='Jika email terdaftar, tautan atur ulang sudah dikirim.'}
     catch(e){$('pesan').textContent='Isi email yang valid terlebih dahulu.'}
   };
 }else try{const u=localStorage.getItem('ck_sesi')||sessionStorage.getItem('ck_sesi');if(u)masuk(u)}catch(e){}
+const IKON_MENU={dasbor:'M3 11l9-8 9 8M5 10v10h14V10',transaksi:'M4 8h16l-4-4M20 16H4l4 4',dompet:'M3 7h18v12H3zM3 7l13-4v4M16 13h2',laporan:'M4 20V10M10 20V4M16 20v-7M22 20H2',kategori:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',wishlist:'M12 20s-8-5-8-11a4.500 4.500 0 018-3 4.500 4.500 0 018 3c0 6-8 11-8 11z',atur:'M4 7h10M18 7h2M4 17h4M12 17h8M16 4v6M10 14v6',lain:'M5 12h.01M12 12h.01M19 12h.01'};
+document.querySelectorAll('nav button,#lain button').forEach(b=>b.insertAdjacentHTML('afterbegin',`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON_MENU[b.dataset.nav||'lain']}"/></svg>`));
+$('bLain').onclick=()=>bukaLain($('lain').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#lain,#bLain'))bukaLain(false)});
+if(!FIREBASE.apiKey)siap();
 </script>
 </body>
 </html>
